@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Inventory Management{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Dashboard</h1>
+        <p class="text-gray-600 mt-2">Welcome back, {{ current_user.username }}! Here's your inventory overview.</p>
+    </div>
+    
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm card-hover border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Total Products</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ total_products }}</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-boxes text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm card-hover border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Stock Value</p>
+                    <p class="text-3xl font-bold text-gray-900">${{ "%.2f"|format(total_stock_value) }}</p>
+                </div>
+                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-dollar-sign text-green-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm card-hover border-l-4 border-{{ 'red' if low_stock_items > 0 else 'yellow' }}-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Low Stock Items</p>
+                    <p class="text-3xl font-bold text-gray-900 {{ 'text-red-600' if low_stock_items > 0 else 'text-yellow-600' }}">{{ low_stock_items }}</p>
+                </div>
+                <div class="w-12 h-12 bg-{{ 'red' if low_stock_items > 0 else 'yellow' }}-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-{{ 'red' if low_stock_items > 0 else 'yellow' }}-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm card-hover border-l-4 border-purple-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Sales Today</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ today_sales }}</p>
+                </div>
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-shopping-cart text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Sales Trend (Last 7 Days)</h2>
+            <div class="h-64">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Stock by Category</h2>
+            <div class="h-64">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Content Sections -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Low Stock Alerts -->
+        {% if low_stock_products %}
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Low Stock Alerts</h2>
+                <a href="{{ url_for('stock.low_stock') }}" class="text-sm text-blue-600 hover:text-blue-800">View All</a>
+            </div>
+            <div class="space-y-3">
+                {% for product in low_stock_products %}
+                <div class="flex items-center justify-between p-3 {{ 'out-of-stock' if product.quantity == 0 else 'low-stock' }} rounded-lg">
+                    <div>
+                        <p class="font-medium text-gray-900">{{ product.name }}</p>
+                        <p class="text-sm text-gray-600">SKU: {{ product.sku }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-semibold {{ 'text-red-600' if product.quantity == 0 else 'text-yellow-600' }}">
+                            {{ product.quantity }} {{ product.unit }}
+                        </p>
+                        <p class="text-xs text-gray-500">Min: {{ product.min_stock_level }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Recent Stock Movements -->
+        <div class="bg-white p-6 rounded-xl shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Recent Stock Movements</h2>
+                <a href="{{ url_for('stock.index') }}" class="text-sm text-blue-600 hover:text-blue-800">View All</a>
+            </div>
+            <div class="space-y-3">
+                {% for movement in recent_movements %}
+                <div class="flex items-center justify-between p-3 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 {{ 'bg-green-100' if movement.movement_type == 'in' else 'bg-red-100' }} rounded-full flex items-center justify-center">
+                            <i class="fas fa-arrow-{{ 'up' if movement.movement_type == 'in' else 'down' }} text-{{ 'green' if movement.movement_type == 'in' else 'red' }}-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">{{ movement.product.name }}</p>
+                            <p class="text-sm text-gray-600">{{ movement.reference_type.title() if movement.reference_type else 'Manual' }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold {{ 'text-green-600' if movement.movement_type == 'in' else 'text-red-600' }}">
+                            {{ '+' if movement.movement_type == 'in' else '-' }}{{ movement.quantity }}
+                        </p>
+                        <p class="text-xs text-gray-500">{{ movement.created_at.strftime('%m/%d %H:%M') }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="mt-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-6 text-white">
+        <h2 class="text-xl font-semibold mb-4">Quick Actions</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {% if current_user.has_permission('create') %}
+            <a href="{{ url_for('products.add') }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 transition-colors p-4 rounded-lg text-center">
+                <i class="fas fa-plus text-2xl mb-2"></i>
+                <p class="text-sm">Add Product</p>
+            </a>
+            <a href="{{ url_for('sales.new') }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 transition-colors p-4 rounded-lg text-center">
+                <i class="fas fa-shopping-cart text-2xl mb-2"></i>
+                <p class="text-sm">New Sale</p>
+            </a>
+            {% endif %}
+            {% if current_user.has_permission('edit') %}
+            <a href="{{ url_for('stock.adjust') }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 transition-colors p-4 rounded-lg text-center">
+                <i class="fas fa-edit text-2xl mb-2"></i>
+                <p class="text-sm">Adjust Stock</p>
+            </a>
+            {% endif %}
+            {% if current_user.has_permission('view_reports') %}
+            <a href="{{ url_for('reports.index') }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 transition-colors p-4 rounded-lg text-center">
+                <i class="fas fa-chart-bar text-2xl mb-2"></i>
+                <p class="text-sm">View Reports</p>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Sales Chart
+    fetch('/api/dashboard/sales-data')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [{
+                        label: 'Sales ($)',
+                        data: data.map(d => d.sales),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Category Chart
+    const categoryData = {{ category_data | tojsonfilter | safe }};
+    if (categoryData.length > 0) {
+        const ctx2 = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: categoryData.map(d => d[0]),
+                datasets: [{
+                    data: categoryData.map(d => d[1]),
+                    backgroundColor: [
+                        '#2563eb',
+                        '#16a34a',
+                        '#d97706',
+                        '#dc2626',
+                        '#7c3aed',
+                        '#db2777'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

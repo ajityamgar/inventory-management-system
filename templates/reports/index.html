@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Inventory Management{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">Reports</h1>
+        <p class="text-gray-600 mt-2">Generate and view various reports for your inventory system.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Inventory Report -->
+        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center space-x-4 mb-4">
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-boxes text-blue-600 text-xl"></i>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-900">Inventory Report</h2>
+            </div>
+            <p class="text-gray-600 mb-4">View current inventory levels, stock value, and product details.</p>
+            <div class="space-y-2">
+                <a href="{{ url_for('reports.inventory_report') }}" class="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+                    View Report
+                </a>
+                <div class="flex space-x-2">
+                    <a href="{{ url_for('reports.export_inventory', format='excel') }}" class="flex-1 text-center bg-green-100 text-green-600 hover:bg-green-200 px-4 py-2 rounded-lg">
+                        <i class="fas fa-file-excel mr-2"></i>
+                        Excel
+                    </a>
+                    <a href="{{ url_for('reports.export_inventory', format='pdf') }}" class="flex-1 text-center bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded-lg">
+                        <i class="fas fa-file-pdf mr-2"></i>
+                        PDF
+                    </a>
+                    <a href="{{ url_for('reports.export_inventory', format='csv') }}" class="flex-1 text-center bg-gray-100 text-gray-600 hover:bg-gray-200 px-4 py-2 rounded-lg">
+                        <i class="fas fa-file-csv mr-2"></i>
+                        CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales Report -->
+        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center space-x-4 mb-4">
+                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-chart-line text-green-600 text-xl"></i>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-900">Sales Report</h2>
+            </div>
+            <p class="text-gray-600 mb-4">Analyze sales trends, revenue, and top-selling products.</p>
+            <div class="space-y-2">
+                <a href="{{ url_for('reports.sales_report') }}" class="block w-full text-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                    View Report
+                </a>
+                <div class="flex space-x-2">
+                    <a href="{{ url_for('reports.export_sales', format='excel') }}" class="flex-1 text-center bg-green-100 text-green-600 hover:bg-green-200 px-4 py-2 rounded-lg">
+                        <i class="fas fa-file-excel mr-2"></i>
+                        Excel
+                    </a>
+                    <a href="{{ url_for('reports.export_sales', format='csv') }}" class="flex-1 text-center bg-gray-100 text-gray-600 hover:bg-gray-200 px-4 py-2 rounded-lg">
+                        <i class="fas fa-file-csv mr-2"></i>
+                        CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Movement Report -->
+        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center space-x-4 mb-4">
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-exchange-alt text-purple-600 text-xl"></i>
+                </div>
+                <h2 class="text-xl font-semibold text-gray-900">Stock Movement</h2>
+            </div>
+            <p class="text-gray-600 mb-4">Track stock movements, adjustments, and inventory changes.</p>
+            <a href="{{ url_for('reports.stock_movement_report') }}" class="block w-full text-center bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg">
+                View Report
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

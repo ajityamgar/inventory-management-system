@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Products - Inventory Management{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+        <div class="mb-4 sm:mb-0">
+            <h1 class="text-3xl font-bold text-gray-900">Products</h1>
+            <p class="text-gray-600 mt-1">Manage your inventory items</p>
+        </div>
+        {% if current_user.has_permission('create') %}
+        <a href="{{ url_for('products.add') }}" class="btn-primary text-white px-6 py-3 rounded-lg font-medium hover:shadow-lg transition-all transform hover:scale-105">
+            <i class="fas fa-plus mr-2"></i>Add Product
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                <input type="text" name="search" value="{{ search }}" placeholder="Name, SKU, or barcode..." 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select name="category_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Categories</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {{ 'selected' if category_id == category.id }}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Supplier</label>
+                <select name="supplier_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option value="">All Suppliers</option>
+                    {% for supplier in suppliers %}
+                    <option value="{{ supplier.id }}" {{ 'selected' if supplier_id == supplier.id }}>{{ supplier.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="flex items-end">
+                <label class="flex items-center">
+                    <input type="checkbox" name="low_stock" {{ 'checked' if low_stock }} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm font-medium text-gray-700">Low Stock Only</span>
+                </label>
+            </div>
+            
+            <div class="flex items-end space-x-2">
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-search mr-1"></i>Filter
+                </button>
+                <a href="{{ url_for('products.index') }}" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                    Clear
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Products Grid/List -->
+    {% if products.items %}
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKU</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Value</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for product in products.items %}
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                {% if product.image_filename %}
+                                <img class="h-12 w-12 rounded-lg object-cover mr-4" src="/static/uploads/{{ product.image_filename }}" alt="{{ product.name }}">
+                                {% else %}
+                                <div class="h-12 w-12 bg-gray-200 rounded-lg flex items-center justify-center mr-4">
+                                    <i class="fas fa-box text-gray-400"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">{{ product.name }}</div>
+                                    {% if product.description %}
+                                    <div class="text-sm text-gray-500">{{ product.description[:50] }}{{ '...' if product.description|length > 50 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">{{ product.sku }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                                {{ product.category.name }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${{ "%.2f"|format(product.price) }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="text-sm font-medium {{ 'text-red-600' if product.quantity == 0 else 'text-yellow-600' if product.is_low_stock else 'text-gray-900' }}">
+                                {{ product.quantity }} {{ product.unit }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${{ "%.2f"|format(product.stock_value) }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {% if product.quantity == 0 %}
+                            <span class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">Out of Stock</span>
+                            {% elif product.is_low_stock %}
+                            <span class="px-2 py-1 text-xs font-medium bg-yellow-100 text-yellow-800 rounded-full">Low Stock</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <div class="flex items-center space-x-2">
+                                <a href="{{ url_for('products.view', id=product.id) }}" 
+                                   class="text-blue-600 hover:text-blue-800 transition-colors" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if current_user.has_permission('edit') %}
+                                <a href="{{ url_for('products.edit', id=product.id) }}" 
+                                   class="text-green-600 hover:text-green-800 transition-colors" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('stock.adjust', product_id=product.id) }}" 
+                                   class="text-purple-600 hover:text-purple-800 transition-colors" title="Adjust Stock">
+                                    <i class="fas fa-warehouse"></i>
+                                </a>
+                                {% endif %}
+                                {% if current_user.has_permission('delete') %}
+                                <button onclick="deleteProduct({{ product.id }}, '{{ product.name }}')" 
+                                        class="text-red-600 hover:text-red-800 transition-colors" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if products.pages > 1 %}
+    <div class="flex items-center justify-between mt-6">
+        <div class="text-sm text-gray-700">
+            Showing {{ products.per_page * (products.page - 1) + 1 }} to {{ products.per_page * products.page if products.per_page * products.page < products.total else products.total }} of {{ products.total }} products
+        </div>
+        <div class="flex space-x-2">
+            {% if products.has_prev %}
+            <a href="{{ url_for('products.index', page=products.prev_num, search=search, category_id=category_id, supplier_id=supplier_id, low_stock=low_stock) }}" 
+               class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                Previous
+            </a>
+            {% endif %}
+            
+            {% for page_num in products.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num != products.page %}
+                    <a href="{{ url_for('products.index', page=page_num, search=search, category_id=category_id, supplier_id=supplier_id, low_stock=low_stock) }}" 
+                       class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                        {{ page_num }}
+                    </a>
+                    {% else %}
+                    <span class="px-3 py-2 bg-blue-600 border border-blue-600 rounded-lg text-sm font-medium text-white">
+                        {{ page_num }}
+                    </span>
+                    {% endif %}
+                {% else %}
+                <span class="px-3 py-2 text-gray-400">...</span>
+                {% endif %}
+            {% endfor %}
+            
+            {% if products.has_next %}
+            <a href="{{ url_for('products.index', page=products.next_num, search=search, category_id=category_id, supplier_id=supplier_id, low_stock=low_stock) }}" 
+               class="px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                Next
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-12">
+        <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fas fa-box text-gray-400 text-3xl"></i>
+        </div>
+        <h3 class="text-lg font-medium text-gray-900 mb-2">No products found</h3>
+        <p class="text-gray-600 mb-6">Get started by adding your first product to the inventory.</p>
+        {% if current_user.has_permission('create') %}
+        <a href="{{ url_for('products.add') }}" class="btn-primary text-white px-6 py-3 rounded-lg font-medium hover:shadow-lg transition-all">
+            <i class="fas fa-plus mr-2"></i>Add First Product
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+        <div class="flex items-center mb-4">
+            <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mr-4">
+                <i class="fas fa-exclamation-triangle text-red-600"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-medium text-gray-900">Delete Product</h3>
+                <p class="text-sm text-gray-600">This action cannot be undone.</p>
+            </div>
+        </div>
+        <p class="text-gray-700 mb-6">Are you sure you want to delete "<span id="productName"></span>"?</p>
+        <div class="flex justify-end space-x-3">
+            <button onclick="closeDeleteModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors">
+                Cancel
+            </button>
+            <button id="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                Delete
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function deleteProduct(productId, productName) {
+        document.getElementById('productName').textContent = productName;
+        document.getElementById('deleteModal').classList.remove('hidden');
+        
+        document.getElementById('confirmDelete').onclick = function() {
+            fetch(`/products/${productId}/delete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Error deleting product');
+                }
+                closeDeleteModal();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error deleting product');
+                closeDeleteModal();
+            });
+        };
+    }
+    
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

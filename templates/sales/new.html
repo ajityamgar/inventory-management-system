@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block title %}New Sale - Inventory Management{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="mb-6">
+        <div class="flex items-center space-x-2 text-sm text-gray-600 mb-4">
+            <a href="{{ url_for('sales.index') }}" class="hover:text-blue-600 transition-colors">Sales</a>
+            <i class="fas fa-chevron-right text-xs"></i>
+            <span class="text-gray-900">New Sale</span>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-900">New Sale</h1>
+        <p class="text-gray-600 mt-1">Create a new sales transaction</p>
+    </div>
+
+    <div class="max-w-6xl">
+        <form id="saleForm" class="space-y-6">
+            <!-- Customer Information -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label for="customer_name" class="block text-sm font-medium text-gray-700 mb-2">Customer Name</label>
+                        <input type="text" id="customer_name" name="customer_name" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                               placeholder="Walk-in Customer">
+                    </div>
+                    
+                    <div>
+                        <label for="customer_email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="customer_email" name="customer_email" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                    </div>
+                    
+                    <div>
+                        <label for="customer_phone" class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                        <input type="tel" id="customer_phone" name="customer_phone" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Selection -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-gray-900">Products</h2>
+                    <button type="button" onclick="addProductRow()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Add Product
+                    </button>
+                </div>
+                
+                <!-- Product Search -->
+                <div class="mb-4">
+                    <label for="productSearch" class="block text-sm font-medium text-gray-700 mb-2">Search Products</label>
+                    <div class="relative">
+                        <input type="text" id="productSearch" placeholder="Search by name, SKU, or barcode..." 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                        <div id="searchResults" class="hidden absolute top-full left-0 right-0 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Products Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Available</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Unit Price</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsList" class="bg-white divide-y divide-gray-200">
+                            <!-- Product rows will be added dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="emptyProducts" class="text-center py-8 text-gray-500">
+                    <i class="fas fa-shopping-cart text-4xl mb-4"></i>
+                    <p>No products added yet. Search and add products to continue.</p>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Subtotal:</span>
+                            <span id="subtotal" class="font-medium">$0.00</span>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <label for="discount_amount" class="text-gray-600">Discount ($):</label>
+                            <input type="number" id="discount_amount" name="discount_amount" min="0" step="0.01" value="0"
+                                   class="w-24 px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   onchange="calculateTotals()">
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <label for="tax_amount" class="text-gray-600">Tax ($):</label>
+                            <input type="number" id="tax_amount" name="tax_amount" min="0" step="0.01" value="0"
+                                   class="w-24 px-2 py-1 border border-gray-300 rounded text-right focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   onchange="calculateTotals()">
+                        </div>
+                        
+                        <div class="flex justify-between text-lg font-bold border-t pt-2">
+                            <span>Total:</span>
+                            <span id="total">$0.00</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="mb-4">
+                            <label for="payment_method" class="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                            <select id="payment_method" name="payment_method" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors">
+                                <option value="cash">Cash</option>
+                                <option value="credit_card">Credit Card</option>
+                                <option value="debit_card">Debit Card</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="check">Check</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="notes" class="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                            <textarea id="notes" name="notes" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                                      placeholder="Order notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex items-center justify-end space-x-4 pt-6 border-t">
+                <a href="{{ url_for('sales.index') }}" 
+                   class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors">
+                    Cancel
+                </a>
+                <button type="submit" 
+                        class="btn-primary text-white px-6 py-2 rounded-lg hover:shadow-lg transition-all">
+                    <i class="fas fa-save mr-2"></i>Complete Sale
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let products = [];
+    let selectedProducts = [];
+    
+    // Product search
+    let searchTimeout;
+    document.getElementById('productSearch').addEventListener('input', function(e) {
+        clearTimeout(searchTimeout);
+        const query = e.target.value.trim();
+        
+        if (query.length < 2) {
+            hideSearchResults();
+            return;
+        }
+        
+        searchTimeout = setTimeout(() => {
+            searchProducts(query);
+        }, 300);
+    });
+    
+    function searchProducts(query) {
+        fetch(`/products/api/search?q=${encodeURIComponent(query)}&limit=20`)
+            .then(response => response.json())
+            .then(data => {
+                showSearchResults(data);
+            })
+            .catch(error => console.error('Error:', error));
+    }
+    
+    function showSearchResults(results) {
+        const container = document.getElementById('searchResults');
+        
+        if (results.length === 0) {
+            container.innerHTML = '<div class="p-3 text-gray-500">No products found</div>';
+        } else {
+            container.innerHTML = results.map(product => `
+                <div class="p-3 hover:bg-gray-50 cursor-pointer border-b last:border-b-0" onclick="selectProduct(${JSON.stringify(product).replace(/"/g, '&quot;')})">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-medium">${product.name}</div>
+                            <div class="text-sm text-gray-500">SKU: ${product.sku} | Stock: ${product.quantity} ${product.unit}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-medium">$${product.price.toFixed(2)}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        container.classList.remove('hidden');
+    }
+    
+    function hideSearchResults() {
+        document.getElementById('searchResults').classList.add('hidden');
+    }
+    
+    function selectProduct(product) {
+        // Check if product already added
+        if (selectedProducts.find(p => p.id === product.id)) {
+            alert('Product already added to the sale');
+            hideSearchResults();
+            return;
+        }
+        
+        selectedProducts.push(product);
+        addProductToTable(product);
+        document.getElementById('productSearch').value = '';
+        hideSearchResults();
+        updateEmptyState();
+    }
+    
+    function addProductToTable(product) {
+        const tbody = document.getElementById('productsList');
+        const row = document.createElement('tr');
+        row.id = `product-row-${product.id}`;
+        row.innerHTML = `
+            <td class="px-4 py-3">
+                <div class="font-medium">${product.name}</div>
+                <div class="text-sm text-gray-500">SKU: ${product.sku}</div>
+            </td>
+            <td class="px-4 py-3">
+                <span class="text-sm font-medium ${product.quantity <= 10 ? 'text-red-600' : 'text-green-600'}">
+                    ${product.quantity} ${product.unit}
+                </span>
+            </td>
+            <td class="px-4 py-3">
+                <input type="number" min="1" max="${product.quantity}" value="1" 
+                       class="w-20 px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                       onchange="updateProductTotal(${product.id})" id="quantity-${product.id}">
+            </td>
+            <td class="px-4 py-3">
+                <input type="number" min="0" step="0.01" value="${product.price.toFixed(2)}" 
+                       class="w-24 px-2 py-1 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                       onchange="updateProductTotal(${product.id})" id="price-${product.id}">
+            </td>
+            <td class="px-4 py-3">
+                <span class="font-medium" id="total-${product.id}">$${product.price.toFixed(2)}</span>
+            </td>
+            <td class="px-4 py-3">
+                <button type="button" onclick="removeProduct(${product.id})" 
+                        class="text-red-600 hover:text-red-800 transition-colors">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+        calculateTotals();
+    }
+    
+    function removeProduct(productId) {
+        selectedProducts = selectedProducts.filter(p => p.id !== productId);
+        document.getElementById(`product-row-${productId}`).remove();
+        updateEmptyState();
+        calculateTotals();
+    }
+    
+    function updateProductTotal(productId) {
+        const quantity = parseInt(document.getElementById(`quantity-${productId}`).value) || 0;
+        const price = parseFloat(document.getElementById(`price-${productId}`).value) || 0;
+        const total = quantity * price;
+        
+        document.getElementById(`total-${productId}`).textContent = `$${total.toFixed(2)}`;
+        calculateTotals();
+    }
+    
+    function calculateTotals() {
+        let subtotal = 0;
+        
+        selectedProducts.forEach(product => {
+            const quantity = parseInt(document.getElementById(`quantity-${product.id}`).value) || 0;
+            const price = parseFloat(document.getElementById(`price-${product.id}`).value) || 0;
+            subtotal += quantity * price;
+        });
+        
+        const discount = parseFloat(document.getElementById('discount_amount').value) || 0;
+        const tax = parseFloat(document.getElementById('tax_amount').value) || 0;
+        const total = subtotal - discount + tax;
+        
+        document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+        document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+    }
+    
+    function updateEmptyState() {
+        const empty = document.getElementById('emptyProducts');
+        const table = document.querySelector('table');
+        
+        if (selectedProducts.length === 0) {
+            empty.classList.remove('hidden');
+            table.classList.add('hidden');
+        } else {
+            empty.classList.add('hidden');
+            table.classList.remove('hidden');
+        }
+    }
+    
+    function addProductRow() {
+        document.getElementById('productSearch').focus();
+    }
+    
+    // Form submission
+    document.getElementById('saleForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (selectedProducts.length === 0) {
+            alert('Please add at least one product to the sale');
+            return;
+        }
+        
+        const formData = new FormData(this);
+        const saleData = {
+            customer_name: formData.get('customer_name'),
+            customer_email: formData.get('customer_email'),
+            customer_phone: formData.get('customer_phone'),
+            payment_method: formData.get('payment_method'),
+            notes: formData.get('notes'),
+            discount_amount: parseFloat(formData.get('discount_amount')) || 0,
+            tax_amount: parseFloat(formData.get('tax_amount')) || 0,
+            items: [],
+            subtotal: 0,
+            total_amount: 0
+        };
+        
+        // Build items array and calculate totals
+        selectedProducts.forEach(product => {
+            const quantity = parseInt(document.getElementById(`quantity-${product.id}`).value) || 0;
+            const unitPrice = parseFloat(document.getElementById(`price-${product.id}`).value) || 0;
+            const totalPrice = quantity * unitPrice;
+            
+            if (quantity > 0) {
+                saleData.items.push({
+                    product_id: product.id,
+                    quantity: quantity,
+                    unit_price: unitPrice,
+                    total_price: totalPrice
+                });
+                
+                saleData.subtotal += totalPrice;
+            }
+        });
+        
+        saleData.total_amount = saleData.subtotal - saleData.discount_amount + saleData.tax_amount;
+        
+        // Submit sale
+        fetch('/sales/new', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(saleData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Sale completed successfully!');
+                window.location.href = `/sales/${data.sale_id}`;
+            } else {
+                alert(data.message || 'Error completing sale');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error completing sale');
+        });
+    });
+    
+    // Hide search results when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#productSearch') && !e.target.closest('#searchResults')) {
+            hideSearchResults();
+        }
+    });
+    
+    // Initialize empty state
+    updateEmptyState();
+</script>
+{% endblock %}
